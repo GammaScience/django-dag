@@ -27,6 +27,6 @@ steps:
      displayName: 'Install test dependencies'
    
    - script: |
-       tox -r -e  py${{parameters.pythonVersion)-dj${{parameters.djangoVersion}}-${{parameters.backendModel}}
+       tox -r -e  py${{parameters.pythonVersion}}-dj${{parameters.djangoVersion}}-${{parameters.backendModel}}
      displayName: 'Run tox'
  
