@@ -10,10 +10,10 @@ pool:
   vmImage: ubuntu-latest
 
 stages:
-  -stages: Tests
-   displayName: Run validation test
-   jobs:
-      -job: UnSupported configurations
+  - stage: Tests
+    displayName: Run validation test
+    jobs:
+      - job: UnSupported configurations
         strategy:
           matrix:
             dj31-py36-djangocte:
@@ -96,8 +96,14 @@ stages:
               djangoVersion: 32
               pythonVersion: 39
               pythonTag: 3.9
-
-      -job: Supported configurations
+        steps:
+           - template: tox-test.yml
+             paramaters:
+                djangoVersion: $(djangoVersion)
+                pythonTag: $(pythonTag)
+                backendModel: $(backendModel)
+                pythonVersion: $(pythonVersion)
+      - job: Supported configurations
             dj22-py36-djangocte:
               backendModel: djangocte
               djangoVersion: 22
@@ -179,18 +185,9 @@ stages:
               pythonVersion: 39
               pythonTag: 3.9
         steps:
-          -stage: Run tests
-            - task: UsePythonVersion@0
-              inputs:
-                versionSpec: '$(pythonTag)'
-              displayName: 'Test model $(backendModel) with Python $(pythonVersion), Django$(djangoVersion)'
-            
-            - script: |
-                python -m pip install --upgrade pip
-                pip install tox
-              displayName: 'Install test dependencies'
-            
-            - script: |
-                tox -r -e  py$(pythonVersion)-dj$(djangoVersion)-$(backendModel)
-              displayName: 'Run tox'
-          
+           - template: tox-test.yml
+             paramaters:
+                djangoVersion: $(djangoVersion)
+                pythonTag: $(pythonTag)
+                backendModel: $(backendModel)
+                pythonVersion: $(pythonVersion)
