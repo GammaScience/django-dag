@@ -104,6 +104,8 @@ stages:
                 backendModel: $(backendModel)
                 pythonVersion: $(pythonVersion)
       - job: Supported configurations
+        strategy:
+          matrix:
             dj22-py36-djangocte:
               backendModel: djangocte
               djangoVersion: 22
