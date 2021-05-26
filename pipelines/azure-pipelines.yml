@@ -98,7 +98,7 @@ stages:
               pythonTag: 3.9
         steps:
            - template: tox-test.yml
-             paramaters:
+             parameters:
                 djangoVersion: $(djangoVersion)
                 pythonTag: $(pythonTag)
                 backendModel: $(backendModel)
@@ -188,7 +188,7 @@ stages:
               pythonTag: 3.9
         steps:
            - template: tox-test.yml
-             paramaters:
+             parameters:
                 djangoVersion: $(djangoVersion)
                 pythonTag: $(pythonTag)
                 backendModel: $(backendModel)
