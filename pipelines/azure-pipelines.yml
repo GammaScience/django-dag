@@ -6,184 +6,191 @@
 trigger:
 - master
 
-
 pool:
   vmImage: ubuntu-latest
 
-strategy:
-  matrix:    
-    dj22-py36-djangocte:
-      backendModel: djangocte
-      djangoVersion: 22
-      pythonVersion: 36
-      pythonTag: 3.6
-    dj22-py36-standard:
-      backendModel: standard
-      djangoVersion: 22
-      pythonVersion: 36
-      pythonTag: 3.6
-    dj22-py37-djangocte:
-      backendModel: djangocte
-      djangoVersion: 22
-      pythonVersion: 37
-      pythonTag: 3.7
-    dj22-py37-standard:
-      backendModel: standard
-      djangoVersion: 22
-      pythonVersion: 37
-      pythonTag: 3.7
-    dj22-py38-djangocte:
-      backendModel: djangocte
-      djangoVersion: 22
-      pythonVersion: 38
-      pythonTag: 3.8
-    dj22-py38-standard:
-      backendModel: standard
-      djangoVersion: 22
-      pythonVersion: 38
-      pythonTag: 3.8
-    dj22-py39-djangocte:
-      backendModel: djangocte
-      djangoVersion: 22
-      pythonVersion: 39
-      pythonTag: 3.9
-    dj22-py39-standard:
-      backendModel: standard
-      djangoVersion: 22
-      pythonVersion: 39
-      pythonTag: 3.9
-    dj30-py36-djangocte:
-      backendModel: djangocte
-      djangoVersion: 30
-      pythonVersion: 36
-      pythonTag: 3.6
-    dj30-py36-standard:
-      backendModel: standard
-      djangoVersion: 30
-      pythonVersion: 36
-      pythonTag: 3.6
-    dj30-py37-djangocte:
-      backendModel: djangocte
-      djangoVersion: 30
-      pythonVersion: 37
-      pythonTag: 3.7
-    dj30-py37-standard:
-      backendModel: standard
-      djangoVersion: 30
-      pythonVersion: 37
-      pythonTag: 3.7
-    dj30-py38-djangocte:
-      backendModel: djangocte
-      djangoVersion: 30
-      pythonVersion: 38
-      pythonTag: 3.8
-    dj30-py38-standard:
-      backendModel: standard
-      djangoVersion: 30
-      pythonVersion: 38
-      pythonTag: 3.8
-    dj30-py39-djangocte:
-      backendModel: djangocte
-      djangoVersion: 30
-      pythonVersion: 39
-      pythonTag: 3.9
-    dj30-py39-standard:
-      backendModel: standard
-      djangoVersion: 30
-      pythonVersion: 39
-      pythonTag: 3.9
-    dj31-py36-djangocte:
-      backendModel: djangocte
-      djangoVersion: 31
-      pythonVersion: 36
-      pythonTag: 3.6
-    dj31-py36-standard:
-      backendModel: standard
-      djangoVersion: 31
-      pythonVersion: 36
-      pythonTag: 3.6
-    dj31-py37-djangocte:
-      backendModel: djangocte
-      djangoVersion: 31
-      pythonVersion: 37
-      pythonTag: 3.7
-    dj31-py37-standard:
-      backendModel: standard
-      djangoVersion: 31
-      pythonVersion: 37
-      pythonTag: 3.7
-    dj31-py38-djangocte:
-      backendModel: djangocte
-      djangoVersion: 31
-      pythonVersion: 38
-      pythonTag: 3.8
-    dj31-py38-standard:
-      backendModel: standard
-      djangoVersion: 31
-      pythonVersion: 38
-      pythonTag: 3.8
-    dj31-py39-djangocte:
-      backendModel: djangocte
-      djangoVersion: 31
-      pythonVersion: 39
-      pythonTag: 3.9
-    dj31-py39-standard:
-      backendModel: standard
-      djangoVersion: 31
-      pythonVersion: 39
-      pythonTag: 3.9
-    dj32-py36-djangocte:
-      backendModel: djangocte
-      djangoVersion: 32
-      pythonVersion: 36
-      pythonTag: 3.6
-    dj32-py36-standard:
-      backendModel: standard
-      djangoVersion: 32
-      pythonVersion: 36
-      pythonTag: 3.6
-    dj32-py37-djangocte:
-      backendModel: djangocte
-      djangoVersion: 32
-      pythonVersion: 37
-      pythonTag: 3.7
-    dj32-py37-standard:
-      backendModel: standard
-      djangoVersion: 32
-      pythonVersion: 37
-      pythonTag: 3.7
-    dj32-py38-djangocte:
-      backendModel: djangocte
-      djangoVersion: 32
-      pythonVersion: 38
-      pythonTag: 3.8
-    dj32-py38-standard:
-      backendModel: standard
-      djangoVersion: 32
-      pythonVersion: 38
-      pythonTag: 3.8
-    dj32-py39-djangocte:
-      backendModel: djangocte
-      djangoVersion: 32
-      pythonVersion: 39
-      pythonTag: 3.9
-    dj32-py39-standard:
-      backendModel: standard
-      djangoVersion: 32
-      pythonVersion: 39
-      pythonTag: 3.9
+stages:
+  -stages: Tests
+   displayName: Run validation test
+   jobs:
+      -job: UnSupported configurations
+        strategy:
+          matrix:
+            dj31-py36-djangocte:
+              backendModel: djangocte
+              djangoVersion: 31
+              pythonVersion: 36
+              pythonTag: 3.6
+            dj31-py36-standard:
+              backendModel: standard
+              djangoVersion: 31
+              pythonVersion: 36
+              pythonTag: 3.6
+            dj31-py37-djangocte:
+              backendModel: djangocte
+              djangoVersion: 31
+              pythonVersion: 37
+              pythonTag: 3.7
+            dj31-py37-standard:
+              backendModel: standard
+              djangoVersion: 31
+              pythonVersion: 37
+              pythonTag: 3.7
+            dj31-py38-djangocte:
+              backendModel: djangocte
+              djangoVersion: 31
+              pythonVersion: 38
+              pythonTag: 3.8
+            dj31-py38-standard:
+              backendModel: standard
+              djangoVersion: 31
+              pythonVersion: 38
+              pythonTag: 3.8
+            dj31-py39-djangocte:
+              backendModel: djangocte
+              djangoVersion: 31
+              pythonVersion: 39
+              pythonTag: 3.9
+            dj31-py39-standard:
+              backendModel: standard
+              djangoVersion: 31
+              pythonVersion: 39
+              pythonTag: 3.9
+            dj32-py36-djangocte:
+              backendModel: djangocte
+              djangoVersion: 32
+              pythonVersion: 36
+              pythonTag: 3.6
+            dj32-py36-standard:
+              backendModel: standard
+              djangoVersion: 32
+              pythonVersion: 36
+              pythonTag: 3.6
+            dj32-py37-djangocte:
+              backendModel: djangocte
+              djangoVersion: 32
+              pythonVersion: 37
+              pythonTag: 3.7
+            dj32-py37-standard:
+              backendModel: standard
+              djangoVersion: 32
+              pythonVersion: 37
+              pythonTag: 3.7
+            dj32-py38-djangocte:
+              backendModel: djangocte
+              djangoVersion: 32
+              pythonVersion: 38
+              pythonTag: 3.8
+            dj32-py38-standard:
+              backendModel: standard
+              djangoVersion: 32
+              pythonVersion: 38
+              pythonTag: 3.8
+            dj32-py39-djangocte:
+              backendModel: djangocte
+              djangoVersion: 32
+              pythonVersion: 39
+              pythonTag: 3.9
+            dj32-py39-standard:
+              backendModel: standard
+              djangoVersion: 32
+              pythonVersion: 39
+              pythonTag: 3.9
 
-steps:
-- task: UsePythonVersion@0
-  inputs:
-    versionSpec: '$(pythonTag)'
-  displayName: 'Test model $(backendModel) with Python $(pythonVersion), Django$(djangoVersion)'
-
-- script: |
-    python -m pip install --upgrade pip
-    pip install tox
-  displayName: 'Install test dependencies'
-
-- script: |
-    tox -r -e  py$(pythonVersion)-dj$(djangoVersion)-$(backendModel)
-  displayName: 'Run tox'
+      -job: Supported configurations
+            dj22-py36-djangocte:
+              backendModel: djangocte
+              djangoVersion: 22
+              pythonVersion: 36
+              pythonTag: 3.6
+            dj22-py36-standard:
+              backendModel: standard
+              djangoVersion: 22
+              pythonVersion: 36
+              pythonTag: 3.6
+            dj22-py37-djangocte:
+              backendModel: djangocte
+              djangoVersion: 22
+              pythonVersion: 37
+              pythonTag: 3.7
+            dj22-py37-standard:
+              backendModel: standard
+              djangoVersion: 22
+              pythonVersion: 37
+              pythonTag: 3.7
+            dj22-py38-djangocte:
+              backendModel: djangocte
+              djangoVersion: 22
+              pythonVersion: 38
+              pythonTag: 3.8
+            dj22-py38-standard:
+              backendModel: standard
+              djangoVersion: 22
+              pythonVersion: 38
+              pythonTag: 3.8
+            dj22-py39-djangocte:
+              backendModel: djangocte
+              djangoVersion: 22
+              pythonVersion: 39
+              pythonTag: 3.9
+            dj22-py39-standard:
+              backendModel: standard
+              djangoVersion: 22
+              pythonVersion: 39
+              pythonTag: 3.9
+            dj30-py36-djangocte:
+              backendModel: djangocte
+              djangoVersion: 30
+              pythonVersion: 36
+              pythonTag: 3.6
+            dj30-py36-standard:
+              backendModel: standard
+              djangoVersion: 30
+              pythonVersion: 36
+              pythonTag: 3.6
+            dj30-py37-djangocte:
+              backendModel: djangocte
+              djangoVersion: 30
+              pythonVersion: 37
+              pythonTag: 3.7
+            dj30-py37-standard:
+              backendModel: standard
+              djangoVersion: 30
+              pythonVersion: 37
+              pythonTag: 3.7
+            dj30-py38-djangocte:
+              backendModel: djangocte
+              djangoVersion: 30
+              pythonVersion: 38
+              pythonTag: 3.8
+            dj30-py38-standard:
+              backendModel: standard
+              djangoVersion: 30
+              pythonVersion: 38
+              pythonTag: 3.8
+            dj30-py39-djangocte:
+              backendModel: djangocte
+              djangoVersion: 30
+              pythonVersion: 39
+              pythonTag: 3.9
+            dj30-py39-standard:
+              backendModel: standard
+              djangoVersion: 30
+              pythonVersion: 39
+              pythonTag: 3.9
+        steps:
+          -stage: Run tests
+            - task: UsePythonVersion@0
+              inputs:
+                versionSpec: '$(pythonTag)'
+              displayName: 'Test model $(backendModel) with Python $(pythonVersion), Django$(djangoVersion)'
+            
+            - script: |
+                python -m pip install --upgrade pip
+                pip install tox
+              displayName: 'Install test dependencies'
+            
+            - script: |
+                tox -r -e  py$(pythonVersion)-dj$(djangoVersion)-$(backendModel)
+              displayName: 'Run tox'
+          
