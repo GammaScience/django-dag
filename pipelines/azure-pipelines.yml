@@ -13,7 +13,7 @@ stages:
   - stage: Tests
     displayName: Run validation test
     jobs:
-      - job: UnSupported configurations
+      - job: Unsupported_configurations
         strategy:
           matrix:
             dj31-py36-djangocte:
@@ -103,7 +103,7 @@ stages:
                 pythonTag: $(pythonTag)
                 backendModel: $(backendModel)
                 pythonVersion: $(pythonVersion)
-      - job: Supported configurations
+      - job: Supported_configurations
         strategy:
           matrix:
             dj22-py36-djangocte:
