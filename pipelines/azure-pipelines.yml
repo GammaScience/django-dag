@@ -14,6 +14,7 @@ stages:
     displayName: Run validation test
     jobs:
       - job: Unsupported_configurations
+        continueOnError: true
         strategy:
           matrix:
             dj31-py36-djangocte:
