@@ -8,6 +8,12 @@ trigger:
 
 pool:
   vmImage: ubuntu-latest
+resources:
+  repositories:
+    - repository: self
+    - repository: railroad
+      type: git
+      name: infra-railroad
 
 stages:
   - stage: Tests
@@ -200,11 +206,9 @@ stages:
     jobs:
       - job: Build_Package
         steps:
-          - script: 'pip install twine wheel'
-          - task: TwineAuthenticate@1
-            displayName: 'Twine Authenticate to azure artifacts'
-            inputs:
-              artifactFeed: 'PCX/icx-components'
+          - template: pipelines/build/dev/deploy-pypi.yaml@railroad
+            parameters:
+              additionalSetupParameters: ''
+              targetFolder: 'django-dag' # Unused by template
+              targetFeed: 'icx-components'
 
-          - script: python setup.py sdist bdist_wheel
-          - script: 'twine upload -r {feedName/EndpointName}  --config-file $(PYPIRC_PATH)  dist/*.whl'
