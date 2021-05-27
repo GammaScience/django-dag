@@ -4,3 +4,5 @@
 htmlcov/
 .vscode/
 .coverage
+build/*
+dist/*
