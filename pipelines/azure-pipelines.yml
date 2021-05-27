@@ -198,7 +198,7 @@ stages:
   - stage: Build
     displayName: Create installable artefacts
     jobs:
-      - job: Build package
+      - job: Build_Package
         steps:
           - script: 'pip install twine wheel'
           - task: TwineAuthenticate@1
