@@ -14,7 +14,7 @@ steps:
    - task: UsePythonVersion@0
      inputs:
        versionSpec: ${{parameters.pythonTag}}
-     displayName: 'Test model ${{parameters.backendModel}} with Python ${{parameters.pythonVersion}}, Django${{parameters.djangoVersion}}'
+     displayName: 'Test model Python ${{parameters.pythonTag}},env ${{parameters.ToxEnvironmentName}}'
 
    - script: |
        python -m pip install --upgrade pip
