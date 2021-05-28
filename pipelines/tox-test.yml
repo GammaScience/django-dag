@@ -18,8 +18,13 @@ steps:
 
    - script: |
        python -m pip install --upgrade pip
-       pip install tox
+       pip install tox azure-devops-artifacts-helpers
      displayName: 'Install test dependencies'
+
+    - task: PipAuthenticate@1
+      displayName: 'Authrnticate to Artifacts feed'
+      inputs:
+        artifactFeeds: 'PCX/icx-components' 
 
    - script: |
        tox -r -e  ${{parameters.ToxEnvironmentName}}
