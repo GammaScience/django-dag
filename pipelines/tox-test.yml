@@ -3,15 +3,10 @@ parameters:
 - name: pythonTag # name of the parameter; required
   type: string # data type of the parameter; required
   default: false
-- name: backendModel # name of the parameter; required
+- name: ToxEnvironmentName # name of the parameter; required
   type: string # data type of the parameter; required
   default: false
-- name: pythonVersion # name of the parameter; required
-  type: string # data type of the parameter; required
-  default: false
-- name: djangoVersion   # name of the parameter; required
-  type: string # data type of the parameter; required
-  default: false
+
 
 
 
@@ -20,13 +15,13 @@ steps:
      inputs:
        versionSpec: ${{parameters.pythonTag}}
      displayName: 'Test model ${{parameters.backendModel}} with Python ${{parameters.pythonVersion}}, Django${{parameters.djangoVersion}}'
-   
+
    - script: |
        python -m pip install --upgrade pip
        pip install tox
      displayName: 'Install test dependencies'
-   
+
    - script: |
-       tox -r -e  py${{parameters.pythonVersion}}-dj${{parameters.djangoVersion}}-${{parameters.backendModel}}
+       tox -r -e  {{parameters.ToxEnvironmentName}}
      displayName: 'Run tox'
  

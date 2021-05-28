@@ -106,10 +106,9 @@ stages:
         steps:
            - template: tox-test.yml
              parameters:
-                djangoVersion: $(djangoVersion)
                 pythonTag: $(pythonTag)
-                backendModel: $(backendModel)
-                pythonVersion: $(pythonVersion)
+                ToxEnvironmentName: py$(pythonVersion)-dj$(djangoVersion)-$(backendModel)
+
       - job: Supported_configurations
         strategy:
           matrix:
@@ -196,10 +195,8 @@ stages:
         steps:
            - template: tox-test.yml
              parameters:
-                djangoVersion: $(djangoVersion)
                 pythonTag: $(pythonTag)
-                backendModel: $(backendModel)
-                pythonVersion: $(pythonVersion)
+                ToxEnvironmentName: py$(pythonVersion)-dj$(djangoVersion)-$(backendModel)
 
   - stage: Build
     displayName: Create installable artefacts
