@@ -21,9 +21,9 @@ steps:
        pip install tox azure-devops-artifacts-helpers
      displayName: 'Install test dependencies'
 
-    - task: PipAuthenticate@1
-      displayName: 'Authrnticate to Artifacts feed'
-      inputs:
+   - task: PipAuthenticate@1
+     displayName: 'Authenticate to Artifacts feed'
+     inputs:
         artifactFeeds: 'PCX/icx-components' 
 
    - script: |
