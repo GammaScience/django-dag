@@ -22,6 +22,6 @@ steps:
      displayName: 'Install test dependencies'
 
    - script: |
-       tox -r -e  {{parameters.ToxEnvironmentName}}
+       tox -r -e  ${{parameters.ToxEnvironmentName}}
      displayName: 'Run tox'
  
