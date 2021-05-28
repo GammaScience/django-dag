@@ -1,9 +1,11 @@
 #!/usr/bin/env python
 
 import os
+import sys
 from setuptools import setup, find_packages
 
-version = '2.0.0'
+# This is the release, version internal builds have a append build id.
+VERSION_BASE  = (2,0,0)
 
 classifiers = [
     "Development Status :: 4 - Beta",
@@ -29,9 +31,56 @@ install_requires = [
     "deprecated"
 ]
 
+def get_version():
+    version = list(VERSION_BASE)
+    version_build = None
+    is_help = False
+    parser_state = 'search'
+    to_remove =[]
+
+    for arg in sys.argv:
+
+        if parser_state == 'version_expected':
+            version_build = arg
+            to_remove.append(arg)
+            parser_state = 'version_found'
+            break
+
+        elif parser_state == 'search':
+            if arg in ('--help', '--help-commands'):
+                is_help = True
+                break
+
+            if arg.startswith('--set-buildid'):
+                to_remove.append(arg)
+                if '=' in arg:
+                    _, version_build = arg.split('=')
+                    parser_state = 'version_found'
+                    break
+                else:
+                    parser_state = 'version_expected'
+
+    if parser_state == 'version_expected':
+        print("'--set-buildid' requires a build id")
+        sys.exit(1)
+
+    if parser_state == 'version_found':
+        version.append(version_build)
+
+    ## Remove our additions here,
+    #  we can't remove them while iterating
+    #  over the list we are modifying.
+    for arg in to_remove:
+        sys.argv.remove(arg)
+
+    return version
+
+
+__version__ = ".".join(map(str,get_version()))
+
 setup_args=dict(
     name='django-dag',
-    version=version,
+    version=__version__,
     url='https://github.com/elpaso/django-dag',
     author='Alessandro Pasotti',
     author_email='apasotti@gmail.com',

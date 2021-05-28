@@ -205,7 +205,7 @@ stages:
         steps:
           - template: pipelines/build/dev/deploy-pypi.yaml@railroad
             parameters:
-              additionalSetupParameters: ''
+              additionalSetupParameters: '--set-buildid ${BUILD_BUILDID}'
               targetFolder: 'django-dag' # Unused by template
               targetFeed: 'icx-components'
 
