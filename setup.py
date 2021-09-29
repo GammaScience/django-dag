@@ -19,11 +19,13 @@ classifiers = [
     "Framework :: Django",
 ]
 
+
 def root_dir():
     try:
         return os.path.dirname(__file__)
     except NameError:
         return '.'
+
 
 long_desc = open(os.path.join(root_dir(), 'README')).read()
 install_requires = [
@@ -78,10 +80,10 @@ def get_version():
 
 __version__ = ".".join(map(str,get_version()))
 
-setup_args=dict(
+setup_args = dict(
     name='django-dag',
     version=__version__,
-    url='https://github.com/elpaso/django-dag',
+    url='https://github.com/bva-icx/django-dag',
     author='Alessandro Pasotti',
     author_email='apasotti@gmail.com',
     license='GNU Affero General Public License v3',
@@ -91,9 +93,9 @@ setup_args=dict(
     description='Directed Acyclic Graph implementation for Django 2+',
     classifiers=classifiers,
     long_description=long_desc,
-    install_requires= install_requires
+    install_requires=install_requires
 )
 
 
 if __name__ == '__main__':
-     setup(**setup_args)
+    setup(**setup_args)

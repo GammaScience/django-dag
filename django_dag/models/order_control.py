@@ -6,16 +6,19 @@ from django.db import transaction
 from django.core.exceptions import ObjectDoesNotExist
 from django_dag import exceptions
 
+
 class Position(Enum):
     FIRST = auto()
     LAST = auto()
     BEFORE = auto()
     AFTER = auto()
 
+
 class BaseDagOrderController():
     """
     Interface class to provide support for edge or node ordering.
     """
+
     def __init__(self, sequence_field_name='sequence'):
         self.sequence_field_name = sequence_field_name
 
@@ -86,7 +89,8 @@ class BaseDagOrderController():
 
     ####################################################################
     # Queries related to a node
-    def get_node_rel_sort_query_component(self, model, target, source):
+    def get_node_rel_sort_query_component(self, model, target, source,
+                parent_filter_ref=None):
         """
         Builds a query component that can be used for sorting a children of
         a dag Node.
@@ -107,7 +111,8 @@ class BaseDagOrderController():
         """
         raise NotImplementedError
 
-    def get_edge_rel_sort_query_component(self, model, target, source):
+    def get_edge_rel_sort_query_component(self, model, target, source,
+                parent_filter_ref=None):
         """
         Builds a query component that can be used for sorting a children of
         a dag Node.
@@ -116,14 +121,14 @@ class BaseDagOrderController():
         so sorted in relation to the instance, if the model is a class then
         all result we be the indeterminate although in the reference implementation
         of edgeordering it is the first sequence. The precise details are
-        implementation specific to the the concrete sequence_manager 
+        implementation specific to the the concrete sequence_manager
         The returned query should be relative to the NodeEdge model
 
         :param model: A Node model or model instance
         :param target: the name of the field linking to the target
         :param source: the name of the field linking to the source node
 
-        :return: A componet to be used in a further query 
+        :return: A componet to be used in a further query
             F, Subquery etc. which will result in a value for the node sequence
         """
         raise NotImplementedError
@@ -188,19 +193,23 @@ class BaseDagOrderController():
         else:
             before = after.get_prev_sibling(parent_node)
             if before:
-                sequence =self.key_between(after, before, parent_node)
+                sequence = self.key_between(after, before, parent_node)
             else:
                 sequence = self.prev_key(after, parent_node)
 
-        kwargs.update({
-            self.sequence_field_name: sequence
-        })
-        return parent_node.add_child( descendant, **kwargs)
+        if self.get_edge_sequence_field():
+            kwargs.update({
+                self.sequence_field_name: sequence
+            })
+        else:
+            setattr(descendant, self.sequence_field_name, sequence)
+            descendant.save()
+        return parent_node.add_child(descendant, **kwargs)
 
     def insert_child_after(self, descendant, parent_node, before, **kwargs):
         """
         Adds a node to the current node as a child directly after a sibling.
-    
+
         :param descendant: The child node to add
         :param after: The child node to add or None
         :return: return result from edge link save
@@ -210,14 +219,17 @@ class BaseDagOrderController():
         else:
             after = before.get_next_sibling(parent_node)
             if after:
-                sequence =self.key_between(after, before, parent_node)
+                sequence = self.key_between(after, before, parent_node)
             else:
                 sequence = self.next_key(before, parent_node)
-
-        kwargs.update({
-            self.sequence_field_name: sequence
-        })
-        return parent_node.add_child( descendant, **kwargs)
+        if self.get_edge_sequence_field():
+            kwargs.update({
+                self.sequence_field_name: sequence
+            })
+        else:
+            setattr(descendant, self.sequence_field_name, sequence)
+            descendant.save()
+        return parent_node.add_child(descendant, **kwargs)
 
     def move_child_before(self, descendant, parent_node, before, **kwargs):
         """
@@ -231,8 +243,11 @@ class BaseDagOrderController():
         :return: return result from edge link save
         :raises: InvalidNodeMove
         """
-        if parent_node.children.filter(id__in = [before.pk, descendant.pk]).count() != 2:
+        if parent_node.children.filter(id__in=[before.pk, descendant.pk]).count() != 2:
             raise exceptions.InvalidNodeMove()
+        return self.move_node(
+            descendant, parent_node, parent_node, before,
+            position=Position.BEFORE)
 
     def move_child_after(self, descendant, parent_node, after, **kwargs):
         """
@@ -247,8 +262,11 @@ class BaseDagOrderController():
         :raises: InvalidNodeMove
         """
         # Check both are siblings of parent
-        if parent_node.children.filter(id__in = [after.pk, descendant.pk]).count() != 2:
+        if parent_node.children.filter(id__in=[after.pk, descendant.pk]).count() != 2:
             raise exceptions.InvalidNodeMove()
+        return self.move_node(
+            descendant, parent_node, parent_node, after,
+            position=Position.AFTER)
 
     def insert_child(self, descendant, parent_node, position, **kwargs):
         """
@@ -260,9 +278,9 @@ class BaseDagOrderController():
         if position == Position.FIRST:
             insert_before = parent_node.get_first_child()
             return self.insert_child_before(descendant, parent_node, insert_before)
-        elif position == Position.Last:
+        elif position == Position.LAST:
             insert_after = parent_node.get_last_child()
-            return self.insert_child_before(descendant, parent_node, insert_after)
+            return self.insert_child_after(descendant, parent_node, insert_after)
         else:
             raise exceptions.InvalidNodeInsert()
 
@@ -284,15 +302,35 @@ class BaseDagOrderController():
         """
         sequence = None
         if destination_sibling is None:
-            sequence = self.initial_key()
+            if position in [Position.BEFORE, Position.AFTER]:
+                raise exceptions.InvalidNodeMove()
+
+            if position == Position.FIRST:
+                other_sibling = destination_parent.get_first_child()
+                if other_sibling is not None:
+                    sequence = self.prev_key(other_sibling, destination_parent)
+
+            elif position == Position.LAST or position is None:
+                other_sibling = destination_parent.get_last_child()
+                if other_sibling is not None:
+                    sequence = self.next_key(other_sibling, destination_parent)
+
+            else:
+                raise exceptions.InvalidNodeMove()
+
+            if other_sibling == descendant:
+                return
+            if sequence is None:
+                sequence = self.initial_key()
+
         else:
             other_sibling = None
             if position == Position.BEFORE:
                 other_sibling = self.get_prev_sibling(
                     destination_sibling, destination_parent)
                 if other_sibling:
-                    sequence = self.key_between(other_sibling, destination_sibling,
-                        destination_parent)
+                    sequence = self.key_between(
+                        other_sibling, destination_sibling, destination_parent)
             if position == Position.FIRST or (
                 position == Position.BEFORE and not sequence
             ):
@@ -300,15 +338,17 @@ class BaseDagOrderController():
                     destination_sibling, destination_parent)
                 if other_sibling:
                     sequence = self.prev_key(other_sibling, destination_parent)
+                else:
+                    raise exceptions.InvalidNodeMove()
 
             if position == Position.AFTER:
                 other_sibling = self.get_next_sibling(
                     destination_sibling, destination_parent)
                 if other_sibling:
-                    sequence = self.key_between(destination_sibling, other_sibling,
-                        destination_parent)
+                    sequence = self.key_between(
+                        destination_sibling, other_sibling, destination_parent)
             if position == Position.LAST or (
-                position is None ) or (
+                position is None) or (
                 position == Position.AFTER and not sequence
             ):
                 other_sibling = self.get_last_sibling(
@@ -317,9 +357,9 @@ class BaseDagOrderController():
                     sequence = self.next_key(other_sibling, destination_parent)
 
         assert sequence is not None
-        kwargs.update({ self.sequence_field_name: sequence })
-        return self._move_node(descendant, origin_parent, destination_parent,
-            **kwargs)
+        kwargs.update({self.sequence_field_name: sequence})
+        return self._move_node(
+            descendant, origin_parent, destination_parent, **kwargs)
 
 
 class BaseDagNodeOrderController(BaseDagOrderController):
@@ -332,7 +372,8 @@ class BaseDagNodeOrderController(BaseDagOrderController):
         """
         return None
 
-    def get_node_rel_sort_query_component(self, model, targetname, sourcename):
+    def get_node_rel_sort_query_component(self, model, targetname, sourcename,
+                parent_filter_ref=None):
         """
         Builds a query component that can be used for sorting a children of
         a dag Node.
@@ -342,7 +383,8 @@ class BaseDagNodeOrderController(BaseDagOrderController):
         """
         return F(self.sequence_field_name)
 
-    def get_edge_rel_sort_query_component(self, model, targetname, sourcename):
+    def get_edge_rel_sort_query_component(self, model, targetname, sourcename,
+                parent_filter_ref=None):
         """
         Builds a query component that can be used for sorting a children of
         a dag Node.
@@ -351,7 +393,7 @@ class BaseDagNodeOrderController(BaseDagOrderController):
         :param model: A Node model or model instance
         :return: Subquery etc. which will result in a value for the node sequence
         """
-        return F("{}__{}".format(targetname,self.sequence_field_name))
+        return F("{}__{}".format(targetname, self.sequence_field_name))
 
     def get_sorted_edge_queryset(self, node, target, source):
         edge_model = node.get_edge_model()
@@ -359,16 +401,16 @@ class BaseDagNodeOrderController(BaseDagOrderController):
             .select_related(target) \
             .order_by(
                 "{}__{}".format(target, self.sequence_field_name)
-            )
+        )
 
     def get_next_sibling(self, basenode, parent_node):
         edge_model = basenode.get_edge_model()
         sibling_node_edge = edge_model.objects.filter(
             parent=parent_node,
         ).filter(
-            child__sequence__gt = basenode.sequence
+            child__sequence__gt=basenode.sequence
         ).order_by(
-            "child__%s"%(self.sequence_field_name,)
+            "child__%s" % (self.sequence_field_name,)
         ).select_related('child').first()
         return sibling_node_edge.child if sibling_node_edge else None
 
@@ -377,22 +419,22 @@ class BaseDagNodeOrderController(BaseDagOrderController):
         sibling_node_edge = edge_model.objects.filter(
             parent=parent_node,
         ).filter(
-            child__sequence__lt = basenode.sequence
+            child__sequence__lt=basenode.sequence
         ).order_by(
-            "-child__%s"%(self.sequence_field_name,)
+            "-child__%s" % (self.sequence_field_name,)
         ).select_related('child').first()
         return sibling_node_edge.child if sibling_node_edge else None
 
     def _move_node(self, descendant, origin_parent, destination_parent, **kwargs):
         edge = origin_parent.get_edge_model().objects \
             .filter(
-                parent_id = origin_parent.pk,
-                child_id = self.pk
-            ).first()
+                parent_id=origin_parent.pk,
+                child_id=descendant.pk
+        ).first()
         with transaction.atomic():
             setattr(descendant, self.sequence_field_name, kwargs.pop(self.sequence_field_name))
             edge.parent_id = destination_parent.pk
-            node.save()
+            descendant.save()
             return edge.save()
 
 
@@ -406,7 +448,8 @@ class BaseDagEdgeOrderController(BaseDagOrderController):
         """
         return None
 
-    def get_node_rel_sort_query_component(self, model, targetname, sourcename):
+    def get_node_rel_sort_query_component(self, model, targetname, sourcename,
+                parent_filter_ref=None):
         """
         Builds a query component that can be used for sorting a children of
         a dag Node.
@@ -418,17 +461,21 @@ class BaseDagEdgeOrderController(BaseDagOrderController):
         sort_field_name = '_min_{}'.format(self.sequence_field_name)
 
         sequence = model.get_edge_model().objects
-        if isinstance(model, models.Model):
-            sequence = sequence.filter(**{sourcename:model})
+        if parent_filter_ref:
+            sequence = sequence.filter(**{sourcename: parent_filter_ref})
+        elif isinstance(model, models.Model):
+            sequence = sequence.filter(**{sourcename: model})
+
         sequence = sequence.filter(
-            **{targetname:OuterRef('pk')}
+            **{targetname: OuterRef('pk')}
         ).annotate(
             **{sort_field_name: Min(self.sequence_field_name)}
         )
         # WARNING: this is non deterministic as we only use the first!
         return Subquery(sequence.values(sort_field_name)[:1])
 
-    def get_edge_rel_sort_query_component(self, model, targetname, sourcename):
+    def get_edge_rel_sort_query_component(self, model, targetname, sourcename,
+                parent_filter_ref=None):
         """
         Builds a query component that can be used for sorting a children of
         a dag Node.
@@ -441,18 +488,18 @@ class BaseDagEdgeOrderController(BaseDagOrderController):
     def get_sorted_edge_queryset(self, node, target, source):
         edge_model = node.get_edge_model()
         return edge_model.objects.filter(**{
-                source: node
-            }).select_related(target).order_by(self.sequence_field_name)
+            source: node
+        }).select_related(target).order_by(self.sequence_field_name)
 
     def get_next_sibling(self, basenode, parent_node):
         edge_model = basenode.get_edge_model()
         try:
             sibling_node_edge = edge_model.objects.filter(
                 parent=parent_node,
-                sequence__gt = edge_model.objects.get(
-                        parent=parent_node,
-                        child=basenode
-                    ).sequence
+                sequence__gt=edge_model.objects.get(
+                    parent=parent_node,
+                    child=basenode
+                ).sequence
             ).order_by(self.sequence_field_name).select_related('child').first()
         except ObjectDoesNotExist:
             return None
@@ -463,11 +510,11 @@ class BaseDagEdgeOrderController(BaseDagOrderController):
         try:
             sibling_node_edge = edge_model.objects.filter(
                 parent=parent_node,
-                sequence__lt = edge_model.objects.get(
-                        parent=parent_node,
-                        child=basenode
-                    ).sequence
-            ).order_by('-%s'%(self.sequence_field_name)).select_related('child').first()
+                sequence__lt=edge_model.objects.get(
+                    parent=parent_node,
+                    child=basenode
+                ).sequence
+            ).order_by('-%s' % (self.sequence_field_name)).select_related('child').first()
         except ObjectDoesNotExist:
             return None
         return sibling_node_edge.child if sibling_node_edge else None
@@ -475,10 +522,11 @@ class BaseDagEdgeOrderController(BaseDagOrderController):
     def _move_node(self, descendant, origin_parent, destination_parent, **kwargs):
         edge = origin_parent.get_edge_model().objects \
             .filter(
-                parent_id = origin_parent.pk,
-                child_id = descendant.pk
-            ).first()
+                parent_id=origin_parent.pk,
+                child_id=descendant.pk
+        ).first()
         with transaction.atomic():
-            setattr(edge, self.sequence_field_name, kwargs.pop(self.sequence_field_name))
+            setattr(edge, self.sequence_field_name,
+                    kwargs.pop(self.sequence_field_name))
             edge.parent_id = destination_parent.pk
             return edge.save()
