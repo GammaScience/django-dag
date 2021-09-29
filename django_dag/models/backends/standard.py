@@ -163,31 +163,6 @@ class ProtoNodeQuerySet(QuerySet):
     def _LPad_py(self, value, padsize):
         return str(value).rjust(padsize, self.path_padding_character)
 
-    def with_topological(self, *args,
-            padsize=_PATH_PADDING_SIZE, padchar=_PATH_PADDING_CHAR, **kwargs):
-        """
-        Generates a query that with topological sorting of the nodes without regard to any
-        possible (left-to-right) ordering of the nodes
-        """
-        model, data, query_fn = self._sort_query(*args,
-            padsize=padsize,
-            padchar=padchar,
-            sort_name='topological',
-            **kwargs)
-
-        # Filter data for first pk match
-        def data_filter(in_data):
-            found = set()
-            for item in in_data:
-                if item.pk not in found:
-                    found.add(item.pk)
-                    yield item
-        out_data = list(data_filter(data))
-        return model._convert_to_lazy_node_query(
-            out_data,
-            query_fn(out_data)
-        )
-
     def with_top_down(self, *args,
             padsize=_PATH_PADDING_SIZE, padchar=_PATH_PADDING_CHAR, **kwargs):
         """

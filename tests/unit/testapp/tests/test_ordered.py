@@ -229,45 +229,6 @@ class EdgeSortedDagRelationshipTests(TestCase):
                 )
             )
 
-    def test_queryset_sortting_filter_topological(self):
-        for i in range(10, 16):
-            n = EdgeOrderedNode(name="%s" % i)
-            n.save()
-            setattr(self.nodes, "p%s" % i, n)
-        self.nodes.p6.insert_child_after(self.nodes.p10, None)
-        self.nodes.p6.insert_child_after(self.nodes.p11, self.nodes.p10)
-        self.nodes.p10.insert_child_after(self.nodes.p12, None)
-        self.nodes.p2.remove_child(self.nodes.p6)
-        self.nodes.p2.add_child(self.nodes.p3, sequence=9)
-        self.nodes.p3.add_child(self.nodes.p13, sequence=6)
-
-        with self.subTest(msg="with no cloned nodes"):
-            qs = EdgeOrderedNode.objects.all()
-            qs_sorted = qs.with_sort_sequence(
-                DagSortOrder.TOPOLOGICAL,
-                padsize=2,
-            ).order_by('-dag_depth', 'dag_topological_path')
-            self.assertEqual(
-                tuple(qs_sorted.values_list('pk', 'dag_topological_path', 'dag_depth')),
-                (
-                    (12, '01,06,10,12', 3),
-                    (10, '01,06,10', 2),
-                    (11, '01,06,11', 2),
-                    (13, '02,03,13', 2),
-                    (5, '01,05', 1),
-                    (6, '01,06', 1),
-                    (7, '01,07', 1),
-                    (3, '02,03', 1),
-                    (1, '01', 0),
-                    (2, '02', 0),
-                    (4, '04', 0),
-                    (8, '08', 0),
-                    (9, '09', 0),
-                    (14, '14', 0),
-                    (15, '15', 0)
-                )
-            )
-
     def test_queryset_sortting_filter_topdown(self):
         for i in range(10, 16):
             n = EdgeOrderedNode(name="%s" % i)

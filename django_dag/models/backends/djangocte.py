@@ -81,41 +81,6 @@ class ProtoNodeQuerySet(CTEQuerySet):
             Cast(value, output_field=models.TextField()),
             padsize, Value(self.path_padding_character))
 
-    def with_topological(self, *args,
-            padsize=_PATH_PADDING_SIZE, padchar=_PATH_PADDING_CHAR, **kwargs):
-        """
-        Generates a query that with topological sorting of the nodes without regard to any
-        possible (left-to-right) ordering of the nodes
-        """
-        query_base, roots = self._sort_query(*args,
-            padsize=padsize,
-            padchar=padchar,
-            sort_name='topological',
-            **kwargs)
-
-        # This is used to filter the nodes so we only select the first visit
-        # to a node. It is only needed to be done on the non root nodes
-        # as root node will always be visited only once.
-        # As SQL cannot filter on a window function we use a subquery via
-        # a with statement to preform this
-        nodes_cte = With(
-            query_base.annotate(
-                topological_visit_count=Window(
-                    expression=RowNumber(),
-                    partition_by=[F('id'), ],
-                    order_by=F('id').asc(),
-                )
-            ),
-            name='topological'
-        )
-        results = nodes_cte \
-            .queryset() \
-            .with_cte(nodes_cte) \
-            .filter(
-                topological_visit_count=1
-            )
-        return DagDelayedUnionQuerySet(results, roots)
-
     def with_top_down(self, *args,
             padsize=_PATH_PADDING_SIZE, padchar=_PATH_PADDING_CHAR, **kwargs):
         """
