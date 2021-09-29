@@ -6,7 +6,6 @@ from ..models import backend
 class DagSortOrder(IntEnum):
     TOP_DOWN = auto()
     DEPTH_FIRST = auto()
-    TOPOLOGICAL = auto()
 
 
 class BaseNodeQuerySet(backend.ProtoNodeQuerySet):
@@ -51,9 +50,7 @@ class BaseNodeQuerySet(backend.ProtoNodeQuerySet):
         :return: QuerySet
         """
 
-        if method == DagSortOrder.TOPOLOGICAL:
-            return self.with_topological(*args, **kwargs)
-        elif method == DagSortOrder.TOP_DOWN:
+        if method == DagSortOrder.TOP_DOWN:
             return self.with_top_down(*args, **kwargs)
         elif method == DagSortOrder.DEPTH_FIRST:
             return self.with_depth_first(*args, **kwargs)
