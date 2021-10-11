@@ -19,13 +19,14 @@ stages:
   - stage: Testing
     displayName: Run validation test
     jobs:
-      - task: PipAuthenticate@1
-        displayName: Authenticate
-        inputs:
-          artifactFeeds: PCX/${{ parameters.targetFeed }}
       - template: pipelines/tools/tox/run-tox-env.yml@railroad
         parameters:
           tox_version: "tox>3.24"
+          before:
+            - task: PipAuthenticate@1
+              displayName: Authenticate
+              inputs:
+                artifactFeeds: PCX/icx-components
           jobs:
             py37_dj22_standard:
               toxenv: 'py37-dj22-standard'
