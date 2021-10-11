@@ -1,0 +1,47 @@
+# Python package
+# Create and test a Python package on multiple Python versions.
+# Add steps that analyze code, save the dist with the build record, publish to a PyPI-compatible index, and more:
+# https://docs.microsoft.com/azure/devops/pipelines/languages/python
+
+trigger:
+- main
+
+pool:
+  vmImage: ubuntu-latest
+resources:
+  repositories:
+    - repository: self
+    - repository: railroad
+      type: git
+      name: infra-railroad
+
+stages:
+  - stage: Testing
+    displayName: Run validation test
+    jobs:
+      - template: pipelines/tools/tox/run-tox-env.yml@railroad
+        parameters:
+          tox_version: "tox>3.24"
+          jobs:
+            py37_dj22:
+              toxenv: 'py37-dj22'
+            py38_dj22:
+              toxenv: 'py38-dj22'
+            py38_dj30:
+              toxenv: 'py38-dj30'
+            py39_dj32:
+              toxenv: 'py39-dj32'
+            lint: null
+          coverage:
+            with_toxenv: "endcoverage"
+            for_envs: ['py37_dj22', 'py38_dj22', 'py38_dj30', 'py39_dj32']
+  - stage: Build
+    displayName: Create installable artifacts
+    jobs:
+      - job: Build_Package
+        steps:
+          - template: pipelines/build/dev/deploy-pypi.yaml@railroad
+            parameters:
+              targetFolder: 'django-dag'
+              targetFeed: 'icx-components'
+              needsTomlUpdates: true
