@@ -23,18 +23,31 @@ stages:
         parameters:
           tox_version: "tox>3.24"
           jobs:
-            py37_dj22:
-              toxenv: 'py37-dj22'
-            py38_dj22:
-              toxenv: 'py38-dj22'
-            py38_dj30:
-              toxenv: 'py38-dj30'
-            py39_dj32:
-              toxenv: 'py39-dj32'
+            py37_dj22_standard:
+              toxenv: 'py37-dj22-standard'
+            py37_dj22_djangocte:
+              toxenv: 'py37-dj22-djangocte'
+            py38_dj22_standard:
+              toxenv: 'py38-dj22-standard'
+            py38_dj22_djangocte:
+              toxenv: 'py38-dj22-djangocte'
+            py38_dj30_standard:
+              toxenv: 'py38-dj30-standard'
+            py38_dj30_djangocte:
+              toxenv: 'py38-dj30-djangocte'
+            py39_dj32_standard:
+              toxenv: 'py39-dj32-standard'
+            py39_dj32_djangocte:
+              toxenv: 'py39-dj32-djangocte'
             lint: null
           coverage:
             with_toxenv: "endcoverage"
-            for_envs: ['py37_dj22', 'py38_dj22', 'py38_dj30', 'py39_dj32']
+            for_envs: [
+              'py37_dj22_standard', 'py37_dj22_djangocte',
+              'py38_dj22_standard', 'py38_dj22_djangocte',
+              'py38_dj30_standard', 'py38_dj30_djangocte',
+              'py39_dj32_standard', 'py39_dj32_djangocte'
+              ]
   - stage: Build
     displayName: Create installable artifacts
     jobs:
