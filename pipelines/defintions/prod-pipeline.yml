@@ -8,12 +8,19 @@ trigger:
 
 pool:
   vmImage: ubuntu-latest
+
 resources:
   repositories:
     - repository: self
     - repository: railroad
       type: git
       name: infra-railroad
+  pipelines:
+  - pipeline: djangocte
+    source: django-cte
+    trigger:
+      stages:
+        - Testing
 
 stages:
   - stage: Testing
