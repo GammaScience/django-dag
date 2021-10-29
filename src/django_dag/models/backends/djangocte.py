@@ -171,7 +171,7 @@ class CteSimpleConcatAnnotation(DagCteAnnotation):
     def padding_fn(self):
         if self.padding_size is None or self.padding_size == 0:
             # No Padding
-            return lambda x: Cast(x, output_field=models.TextField())
+            return lambda x: Cast(x, output_field=models.CharField())
         elif self.padding_size > 0:
             return self._LPad
         return self._RPad
