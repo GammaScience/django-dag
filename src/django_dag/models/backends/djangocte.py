@@ -168,8 +168,8 @@ class CteSimpleConcatAnnotation(DagCteAnnotation):
             abs(self.padding_size), Value(self.padding_char))
 
     @property
-    def padding_fn(self, ):
-        if self.padding_size is None or self.padding_size==0:
+    def padding_fn(self):
+        if self.padding_size is None or self.padding_size == 0:
             # No Padding
             return lambda x: Cast(x, output_field=models.TextField())
         elif self.padding_size > 0:
@@ -212,8 +212,8 @@ class ProtoNodeQuerySet(CTEQuerySet):
             Cast(value, output_field=models.TextField()),
             padding_size, Value(padding_char))
 
-    def _padding_fn(self,padding_size):
-        if padding_size is None or padding_size==0:
+    def _padding_fn(self, padding_size):
+        if padding_size is None or padding_size == 0:
             # No Padding
             return lambda x, **k: Cast(x, output_field=models.TextField())
         elif padding_size > 0:

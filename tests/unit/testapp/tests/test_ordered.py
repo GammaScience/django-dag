@@ -1014,7 +1014,6 @@ class EdgeSortedDagRelationshipTests(TestCase):
                 )
             )
 
-
     def test_queryset_sortting_with_neg_padding(self):
         for i in range(10, 16):
             n = EdgeOrderedNode(name="%s" % i)
@@ -1062,7 +1061,6 @@ class EdgeSortedDagRelationshipTests(TestCase):
                     (15, '150', '0015')
                 )
             )
-
 
     def test_queryset_sortting_with_custom_query(self):
         for i in range(10, 16):
