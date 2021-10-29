@@ -164,8 +164,8 @@ class ProtoNodeQuerySet(QuerySet):
     def _RPad_py(self, value, padding_size=None, padding_char=None):
         return str(value).ljust(padding_size, padding_char)
 
-    def _padding_fn(self,padding_size, sql=True):
-        if padding_size is None or padding_size==0:
+    def _padding_fn(self, padding_size, sql=True):
+        if padding_size is None or padding_size == 0:
             # No Padding
             if sql:
                 return lambda x, **k: Cast(x, output_field=models.TextField())
@@ -174,13 +174,11 @@ class ProtoNodeQuerySet(QuerySet):
             return self._LPad_sql if sql else self._LPad_py
         return self._RPad_sql if sql else self._RPad_py
 
-
     def Pad(self, value, padding_size=None, padding_char=None, sql=True):
         padding_size = padding_size if padding_size is not None else self._padding_size
         padding_char = padding_char if padding_char is not None else self._padding_char
         return self._padding_fn(padding_size, sql=sql)(
             value, padding_size=abs(padding_size), padding_char=padding_char)
-
 
     def distinct_node(self, order_field: str, roots: QuerySet = None, **kwargs):
         """
