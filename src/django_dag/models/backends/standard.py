@@ -168,7 +168,7 @@ class ProtoNodeQuerySet(QuerySet):
         if padding_size is None or padding_size == 0:
             # No Padding
             if sql:
-                return lambda x, **k: Cast(x, output_field=models.TextField())
+                return lambda x, **k: Cast(x, output_field=models.CharField())
             return lambda x, **k: x
         elif padding_size > 0:
             return self._LPad_sql if sql else self._LPad_py
