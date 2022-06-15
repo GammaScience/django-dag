@@ -436,7 +436,7 @@ class ProtoNodeQuerySet(QuerySet):
         )
 
     def _ancestors_query(self):
-        results=set()
+        results = set()
         for item in self:
             results |= item._get_ancestor(node_to_cache_attr=lambda x: x)
         node_model = self.model.get_node_model()
@@ -445,7 +445,7 @@ class ProtoNodeQuerySet(QuerySet):
         )
 
     def _descendants_query(self):
-        results=set()
+        results = set()
         for item in self:
             results |= item._get_descendant(node_to_cache_attr=lambda x: x)
         node_model = self.model.get_node_model()

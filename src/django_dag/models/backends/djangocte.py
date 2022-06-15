@@ -82,8 +82,8 @@ class SplitPassthroughMethod(DelayedQuerySetMethod):
 class DagDelayedUnionQuerySet(DagBaseDelayedUnionQuerySet):
     with_sort_sequence = SplitPassthroughMethod()
     distinct_node = SplitPassthroughMethod()
-    ancestors =   PassthroughMethod()
-    descendants =   PassthroughMethod()
+    ancestors = PassthroughMethod()
+    descendants = PassthroughMethod()
 
 
 class DagCteAnnotation(ABC):
@@ -428,7 +428,7 @@ class ProtoNodeQuerySet(CTEQuerySet):
             {'depth': Value(1, output_field=models.IntegerField())},
             (lambda cte: {'depth': cte.col.depth +
              Value(1, output_field=models.IntegerField())}),
-            {local_name+'__in': self._clone().values_list('pk')}
+            {local_name + '__in': self._clone().values_list('pk')}
         )
 
     def _descendants_query(self):
