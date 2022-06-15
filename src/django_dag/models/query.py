@@ -19,6 +19,12 @@ class BaseNodeQuerySet(backend.ProtoNodeQuerySet):
     path_padding_char = DEFAULT_PATH_PADDING_CHAR
     path_seperator = DEFAULT_PATH_SEPERATOR
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._padding_size = self.path_padding_size
+        self._padding_char = self.path_padding_char
+        self._path_seperator = self.path_seperator
+
     def roots(self, node=None):
         """
         Limits the current queryset those which are root nodes.
@@ -50,6 +56,9 @@ class BaseNodeQuerySet(backend.ProtoNodeQuerySet):
         return self.filter(children__isnull=True)
 
     def with_sort_sequence(self, method=DagSortOrder.DEFAULT, *args,
+            padsize=None,
+            padchar=None,
+            sepchar=None,
             **kwargs):
         """
         Provides annotations to enable sorting of the DAG nodes.
@@ -131,9 +140,12 @@ class BaseNodeQuerySet(backend.ProtoNodeQuerySet):
 
         :return: QuerySet
         """
-        self._padding_size = kwargs.pop('padsize', self.path_padding_size)
-        self._padding_char = kwargs.pop('padchar', self.path_padding_char)
-        self._path_seperator = kwargs.pop('sepchar', self.path_seperator)
+        if padsize is not None:
+            self._padding_size = padsize
+        if padchar is not None:
+            self._padding_char = padchar
+        if sepchar is not None:
+            self._path_seperator = sepchar
 
         if method == DagSortOrder.DEFAULT:
             method = DagSortOrder.NODE_SEQUENCE if (
@@ -145,6 +157,26 @@ class BaseNodeQuerySet(backend.ProtoNodeQuerySet):
             return self.with_sequence_path(*args, **kwargs)
 
         raise ValueError('Unknown sort method')
+
+    def clan(self):
+        return self._clone().ancestors() | self._clone() | self._clone().descendants()
+
+    def ancestors(self):
+        return self._ancestors_query()
+
+    def descendants(self):
+        return self._descendants_query()
+
+    def _clone(self):
+        """
+        Return a copy of the current QuerySet. A lightweight alternative
+        to deepcopy().
+        """
+        c = super()._clone()
+        c._padding_size = self._padding_size
+        c._padding_char = self._padding_char
+        c._path_seperator = self._path_seperator
+        return c
 
 
 class BaseEdgeQuerySet(backend.ProtoEdgeQuerySet):

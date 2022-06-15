@@ -2,6 +2,7 @@
 *__pycache__
 .tox/
 htmlcov/
+build/
 .vscode/
 .coverage*
 .htmlcov

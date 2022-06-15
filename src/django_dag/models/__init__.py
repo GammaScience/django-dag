@@ -130,7 +130,19 @@ def edge_factory(node_model,
             # Call the "real" save() method.
             super(Edge, self).save(*args, **kwargs)
 
-    # BASE_EDGE_TYPES.append(Edge)
+        @classmethod
+        def get_node_model(cls, linkname='child'):
+            """
+            Get the node mode class used for this relation link.
+
+            This is needed to ensure we are not using the base node class used
+            during construction of the model. For polymorphic models the
+            node's node._meta.model may be a subclass of this.
+
+            :param linkname: The name of the field that links the nodes
+            """
+            return getattr(cls._meta.model, linkname).field.remote_field.model
+
     return Edge
 
 

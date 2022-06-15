@@ -25,7 +25,10 @@ from django.db.models import (
 )
 from django_dag.exceptions import NodeNotReachableException
 from django_cte import __version__ as cte_version, CTEQuerySet, With
-from django_delayed_union.base import DelayedQuerySetMethod
+from django_delayed_union.base import (
+    DelayedQuerySetMethod,
+    PassthroughMethod
+)
 from .base import BaseNode
 from .query import DagBaseDelayedUnionQuerySet
 from . import (
@@ -79,6 +82,8 @@ class SplitPassthroughMethod(DelayedQuerySetMethod):
 class DagDelayedUnionQuerySet(DagBaseDelayedUnionQuerySet):
     with_sort_sequence = SplitPassthroughMethod()
     distinct_node = SplitPassthroughMethod()
+    ancestors =   PassthroughMethod()
+    descendants =   PassthroughMethod()
 
 
 class DagCteAnnotation(ABC):
@@ -416,6 +421,40 @@ class ProtoNodeQuerySet(CTEQuerySet):
             {'parent__in': rootquery}
         )
 
+    def _make_related_cte_fn(self, remote_name, local_name):
+        return self.model._base_tree_cte_builder(
+            local_name, 'nid',
+            {'nid': F(remote_name), },
+            {'depth': Value(1, output_field=models.IntegerField())},
+            (lambda cte: {'depth': cte.col.depth +
+             Value(1, output_field=models.IntegerField())}),
+            {local_name+'__in': self._clone().values_list('pk')}
+        )
+
+    def _descendants_query(self):
+        cte = With.recursive(
+            self._make_related_cte_fn(
+                remote_name='child_id', local_name='parent_id'
+            ),
+            name='dag_descendants'
+        )
+        return cte.join(self.model, id=cte.col.nid) \
+            .with_cte(cte) \
+            .annotate(depth=Max(cte.col.depth)) \
+            .order_by('id', 'depth')
+
+    def _ancestors_query(self):
+        cte = With.recursive(
+            self._make_related_cte_fn(
+                remote_name='parent_id', local_name='child_id'
+            ),
+            name="ancestors"
+        )
+        return cte.join(self.model, id=cte.col.nid) \
+            .with_cte(cte)\
+            .annotate(depth=Max(cte.col.depth)) \
+            .order_by('id', 'depth')
+
 
 class ProtoNode(BaseNode):
     def make_related_cte_fn(self, remote_name, local_name):
@@ -440,9 +479,12 @@ class ProtoNode(BaseNode):
 
     def _descendants_query(self):
         node_model = self.get_node_model()
-        cte = With.recursive(self.make_related_cte_fn(
-            remote_name='child_id', local_name='parent_id'
-        ))
+        cte = With.recursive(
+            self.make_related_cte_fn(
+                remote_name='child_id', local_name='parent_id'
+            ),
+            name='dag_descendants'
+        )
         return cte.join(node_model, id=cte.col.nid) \
             .with_cte(cte) \
             .annotate(depth=Max(cte.col.depth)) \
@@ -460,9 +502,12 @@ class ProtoNode(BaseNode):
 
     def _ancestors_query(self):
         node_model = self.get_node_model()
-        cte = With.recursive(self.make_related_cte_fn(
-            remote_name='parent_id', local_name='child_id'
-        ))
+        cte = With.recursive(
+            self.make_related_cte_fn(
+                remote_name='parent_id', local_name='child_id'
+            ),
+            name='dag_ancestors'
+        )
         return cte.join(node_model, id=cte.col.nid) \
             .with_cte(cte)\
             .annotate(depth=Max(cte.col.depth)) \
