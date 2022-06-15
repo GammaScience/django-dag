@@ -435,6 +435,24 @@ class ProtoNodeQuerySet(QuerySet):
             partial(self._build_query_fn, model=node_model, annotations_fields=annotations_fields)
         )
 
+    def _ancestors_query(self):
+        results=set()
+        for item in self:
+            results |= item._get_ancestor(node_to_cache_attr=lambda x: x)
+        node_model = self.model.get_node_model()
+        return node_model._convert_to_lazy_node_query(
+            results,
+        )
+
+    def _descendants_query(self):
+        results=set()
+        for item in self:
+            results |= item._get_descendant(node_to_cache_attr=lambda x: x)
+        node_model = self.model.get_node_model()
+        return node_model._convert_to_lazy_node_query(
+            results,
+        )
+
 
 class ProtoNode(BaseNode):
     ################################################################
