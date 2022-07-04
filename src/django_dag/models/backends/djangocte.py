@@ -88,7 +88,7 @@ class DagDelayedUnionQuerySet(DagBaseDelayedUnionQuerySet):
 
 class DagCteAnnotation(ABC):
     @abstractmethod
-    def as_initial_expresion(self, cte):
+    def as_initial_expression(self, cte):
         """
         Convert to tuple (name, Expression) which forms the annotation for
         the initial query in the CTE
@@ -101,7 +101,7 @@ class DagCteAnnotation(ABC):
         pass
 
     @abstractmethod
-    def as_recursive_expresion(self, cte):
+    def as_recursive_expression(self, cte):
         """
         Convert to tuple (name, Expression) which forms the annotation for
         the recursive part of query in the CTE
@@ -124,12 +124,12 @@ class CteRawAnnotation(DagCteAnnotation):
         self.initial = initial
         self.recursive = recursive
 
-    def as_initial_expresion(self, cte):
+    def as_initial_expression(self, cte):
         if callable(self.initial):
             return (self.name, self.initial(cte))
         return (self.name, self.initial)
 
-    def as_recursive_expresion(self, cte):
+    def as_recursive_expression(self, cte):
         if callable(self.recursive):
             return (self.name, self.recursive(cte))
         return (self.name, self.recursive)
@@ -181,7 +181,7 @@ class CteSimpleConcatAnnotation(DagCteAnnotation):
             return self._LPad
         return self._RPad
 
-    def as_initial_expresion(self, cte):
+    def as_initial_expression(self, cte):
         return (
             self.name,
             Concat(
@@ -191,7 +191,7 @@ class CteSimpleConcatAnnotation(DagCteAnnotation):
             )
         )
 
-    def as_recursive_expresion(self, cte):
+    def as_recursive_expression(self, cte):
         return (
             self.name,
             Concat(
@@ -416,8 +416,8 @@ class ProtoNodeQuerySet(CTEQuerySet):
                 'cid': F('child_id'),
                 'pid': F('parent_id'),
             },
-            (lambda cte: dict(map(lambda field: field.as_initial_expresion(cte), annotations))),
-            (lambda cte: dict(map(lambda field: field.as_recursive_expresion(cte), annotations))),
+            (lambda cte: dict(map(lambda field: field.as_initial_expression(cte), annotations))),
+            (lambda cte: dict(map(lambda field: field.as_recursive_expression(cte), annotations))),
             {'parent__in': rootquery}
         )
 
