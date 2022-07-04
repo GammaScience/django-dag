@@ -251,6 +251,7 @@ class ProtoNodeQuerySet(CTEQuerySet):
         # as root node will always be visited only once.
         # As SQL cannot filter on a window function we use a subquery via
         # a with statement to preform this
+        related_fields = self.query.select_related
         nodes_cte = With(
             self.annotate(
                 _visit_count=Window(
@@ -267,6 +268,9 @@ class ProtoNodeQuerySet(CTEQuerySet):
             .filter(
                 _visit_count=1
             )
+        if related_fields:
+            results.query.select_related = related_fields
+
         roots = roots.annotate(_visit_count=Value(1, output_field=models.IntegerField()))
         return DagDelayedUnionQuerySet(results, roots)
 
