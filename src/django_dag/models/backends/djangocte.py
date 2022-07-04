@@ -459,61 +459,27 @@ class ProtoNodeQuerySet(CTEQuerySet):
 
 
 class ProtoNode(BaseNode):
-    def make_related_cte_fn(self, remote_name, local_name):
-        return self._base_tree_cte_builder(
-            local_name, 'nid',
-            {'nid': F(remote_name), },
-            {'depth': Value(1, output_field=models.IntegerField())},
-            (lambda cte: {'depth': cte.col.depth +
-             Value(1, output_field=models.IntegerField())}),
-            {local_name: self.pk}
-        )
-
     @property
     def descendants(self):
-        return self._descendants_query()
+        node_model = self.get_node_model()
+        return node_model.objects.filter(pk=self.pk).descendants()
 
     def get_descendant_pks(self):
         return [
             row
-            for row in self._descendants_query().values_list('pk', flat=True)
+            for row in self.descendants.values_list('pk', flat=True)
         ]
-
-    def _descendants_query(self):
-        node_model = self.get_node_model()
-        cte = With.recursive(
-            self.make_related_cte_fn(
-                remote_name='child_id', local_name='parent_id'
-            ),
-            name='dag_descendants'
-        )
-        return cte.join(node_model, id=cte.col.nid) \
-            .with_cte(cte) \
-            .annotate(depth=Max(cte.col.depth)) \
-            .order_by('id', 'depth')
 
     @property
     def ancestors(self):
-        return self._ancestors_query()
+        node_model = self.get_node_model()
+        return node_model.objects.filter(pk=self.pk).ancestors()
 
     def get_ancestor_pks(self):
         return [
             row
-            for row in self._ancestors_query().values_list('pk', flat=True)
+            for row in self.ancestors.values_list('pk', flat=True)
         ]
-
-    def _ancestors_query(self):
-        node_model = self.get_node_model()
-        cte = With.recursive(
-            self.make_related_cte_fn(
-                remote_name='parent_id', local_name='child_id'
-            ),
-            name='dag_ancestors'
-        )
-        return cte.join(node_model, id=cte.col.nid) \
-            .with_cte(cte)\
-            .annotate(depth=Max(cte.col.depth)) \
-            .order_by('id', 'depth')
 
     @property
     def clan(self):
