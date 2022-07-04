@@ -444,8 +444,7 @@ class ProtoNodeQuerySet(CTEQuerySet):
         )
         return cte.join(self.model, id=cte.col.nid) \
             .with_cte(cte) \
-            .annotate(depth=Max(cte.col.depth)) \
-            .order_by('id', 'depth')
+            .annotate(depth=Max(cte.col.depth))
 
     def _ancestors_query(self):
         cte = With.recursive(
@@ -456,8 +455,7 @@ class ProtoNodeQuerySet(CTEQuerySet):
         )
         return cte.join(self.model, id=cte.col.nid) \
             .with_cte(cte)\
-            .annotate(depth=Max(cte.col.depth)) \
-            .order_by('id', 'depth')
+            .annotate(depth= Value(0) - Max(cte.col.depth))
 
 
 class ProtoNode(BaseNode):
