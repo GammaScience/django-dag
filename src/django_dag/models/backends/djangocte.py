@@ -455,7 +455,7 @@ class ProtoNodeQuerySet(CTEQuerySet):
         )
         return cte.join(self.model, id=cte.col.nid) \
             .with_cte(cte)\
-            .annotate(depth= Value(0) - Max(cte.col.depth))
+            .annotate(depth=Value(0) - Max(cte.col.depth))
 
 
 class ProtoNode(BaseNode):
