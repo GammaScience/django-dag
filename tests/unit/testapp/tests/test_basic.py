@@ -328,7 +328,7 @@ class DagStructureTests(TestCase):
         #         `-- <BasicNode: # 10>
 
     def expand_path(self, paths):
-        return[
+        return [
             [p.name for p in path] for path in paths
         ]
 
@@ -843,3 +843,25 @@ class NodeCoreSortRelationshipTests(TestCase):
                     (15, 0)
                 )
             )
+
+    def test_ancestors_from_obj(self):
+        self.nodes.p9.add_child(self.nodes.p1)
+        node = BasicNode.objects.get(pk=5)
+        node_ancestors_qs = node.ancestors.filter(
+            name__isnull=False
+        )
+        self.assertEqual(
+            node_ancestors_qs.order_by('-dag_displacement').first().pk, 1)
+        self.assertEqual(
+            node_ancestors_qs.order_by('dag_displacement').first().pk, 9)
+
+    def test_ancestors_from_queryset(self):
+        self.nodes.p9.add_child(self.nodes.p1)
+        node_ancestors_qs = BasicNode.objects.filter(pk=5)
+        node_ancestors_qs = node_ancestors_qs.ancestors().filter(
+            name__isnull=False
+        )
+        self.assertEqual(
+            node_ancestors_qs.order_by('-dag_displacement').first().pk, 1)
+        self.assertEqual(
+            node_ancestors_qs.order_by('dag_displacement').first().pk, 9)
