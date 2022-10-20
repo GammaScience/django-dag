@@ -34,6 +34,7 @@ from .query import DagBaseDelayedUnionQuerySet
 from . import (
     QUERY_PATH_FIELDNAME_FORMAT,
     QUERY_DEPTH_FIELDNAME,
+    QUERY_DISPLACEMENT_FIELDNAME,
     QUERY_NODE_PATH,
 )
 
@@ -444,7 +445,7 @@ class ProtoNodeQuerySet(CTEQuerySet):
         )
         return cte.join(self.model, id=cte.col.nid) \
             .with_cte(cte) \
-            .annotate(depth=Max(cte.col.depth))
+            .annotate(**{QUERY_DISPLACEMENT_FIELDNAME: Max(cte.col.depth)})
 
     def _ancestors_query(self):
         cte = With.recursive(
@@ -455,7 +456,7 @@ class ProtoNodeQuerySet(CTEQuerySet):
         )
         return cte.join(self.model, id=cte.col.nid) \
             .with_cte(cte)\
-            .annotate(depth=Value(0) - Max(cte.col.depth))
+            .annotate(**{QUERY_DISPLACEMENT_FIELDNAME: Value(0) - Max(cte.col.depth)})
 
 
 class ProtoNode(BaseNode):

@@ -23,6 +23,7 @@ from .query import DagBaseDelayedUnionQuerySet
 from . import (
     QUERY_PATH_FIELDNAME_FORMAT,
     QUERY_DEPTH_FIELDNAME,
+    QUERY_DISPLACEMENT_FIELDNAME,
     QUERY_NODE_PATH,
 )
 
@@ -204,20 +205,24 @@ class ProtoNodeQuerySet(QuerySet):
                     found.add(item.pk)
                     yield item
 
-        annotations_fields = [
-            key
-            for key in self.query.annotations.keys()
+        annotations_fields = {
+            key: val.output_field
+            for key, val in self.query.annotations.items()
             if key not in [
                 QUERY_DEPTH_FIELDNAME,
                 QUERY_NODE_PATH
             ] and key.startswith('dag_')
-        ]
-
+        }
+        annotations_fields.update(self._sort_annotations())
         out_data = list(data_filter(prefetched))
         model = self.model.get_node_model()
         return model._convert_to_lazy_node_query(
             out_data,
-            self._build_query_fn(out_data, model=model, annotations_fields=annotations_fields)
+            self._build_query_fn(
+                out_data,
+                model=model,
+                annotations_fields=annotations_fields
+            )
         )
 
     def with_pk_path(self, *args, name=None, **kwargs):
@@ -265,7 +270,7 @@ class ProtoNodeQuerySet(QuerySet):
     @staticmethod
     def _build_query_fn(querydata, *args, **kwargs):
         model = kwargs.get('model')
-        annotations_fields = kwargs.get('annotations_fields')
+        annotations_fields = kwargs.get('annotations_fields', {})
         return filter_order_with_annotations(
             model.objects,
             field_names=['id'],
@@ -275,32 +280,33 @@ class ProtoNodeQuerySet(QuerySet):
                     chain(
                         [
                             (
-                                QUERY_DEPTH_FIELDNAME, Cast(
-                                    Value(getattr(d, QUERY_DEPTH_FIELDNAME)),
-                                    output_field=models.IntegerField())
-                            ),
-                            (
-                                QUERY_NODE_PATH, Cast(
-                                    Value(getattr(d, QUERY_NODE_PATH)),
-                                    output_field=models.TextField())
-                            ),
-                        ],
-                        [
-                            (
                                 filedname, Cast(
                                     Value(getattr(d, filedname)),
-                                    output_field=models.TextField()
+                                    output_field=output
                                 ),
                             )
-                            for filedname in annotations_fields
+                            for filedname, output in annotations_fields.items()
                         ]
                     )
                 )
                 for d in querydata
             ],
-            empty_annotations=list(chain([QUERY_DEPTH_FIELDNAME], annotations_fields)),
+            empty_annotations=list(annotations_fields.keys()),
             sequence_name=None,
         )
+
+    def _sort_annotations(self):
+        "annotations that will be added by the dag sorting"
+        return {
+            QUERY_DEPTH_FIELDNAME: models.IntegerField(),
+            QUERY_NODE_PATH: models.TextField()
+        }
+
+    def _inheritance_annotations(self):
+        "annotations that will be added by ancestors, defendants and clan operations"
+        return {
+            QUERY_DISPLACEMENT_FIELDNAME: models.IntegerField(),
+        }
 
     def _sort_query(
             self, *args,
@@ -385,6 +391,7 @@ class ProtoNodeQuerySet(QuerySet):
                             }
                         ), nodedata, prefetch=prefetch)
 
+        annotations_fields = {}
         if prefetched:
             # IF we are useing prefetched data we need to use the 'node-path' to fetch by
             query_nodedata = dict(map(
@@ -395,14 +402,14 @@ class ProtoNodeQuerySet(QuerySet):
                 if getattr(node, QUERY_DEPTH_FIELDNAME) == 0:
                     setattr(node, path_filedname, self.Pad(node.id, sql=False))
                     search_roots.append(node)
-            annotations_fields = [
-                key
-                for key in self.query.annotations.keys()
+            annotations_fields = {
+                key: val.output_field
+                for key, val in self.query.annotations.items()
                 if key not in [
                     QUERY_DEPTH_FIELDNAME,
                     QUERY_NODE_PATH
                 ]
-            ]
+            }
         else:
             query_nodedata = dict(map(
                 lambda x: (self.Pad(
@@ -424,9 +431,8 @@ class ProtoNodeQuerySet(QuerySet):
                     output_field=models.IntegerField()
                 )
             })
-            annotations_fields = []
-
-        annotations_fields.append(path_filedname)
+        annotations_fields[path_filedname] = models.TextField()
+        annotations_fields.update(self._sort_annotations())
         data = list(child_values(search_roots, query_nodedata, prefetch=bool(prefetched)))
 
         return (
@@ -442,6 +448,11 @@ class ProtoNodeQuerySet(QuerySet):
         node_model = self.model.get_node_model()
         return node_model._convert_to_lazy_node_query(
             results,
+            self._build_query_fn(
+                results,
+                model=node_model,
+                annotations_fields=self._inheritance_annotations()
+            )
         )
 
     def _descendants_query(self):
@@ -451,6 +462,11 @@ class ProtoNodeQuerySet(QuerySet):
         node_model = self.model.get_node_model()
         return node_model._convert_to_lazy_node_query(
             results,
+            self._build_query_fn(
+                results,
+                model=node_model,
+                annotations_fields=self._inheritance_annotations()
+            )
         )
 
 
@@ -459,46 +475,86 @@ class ProtoNode(BaseNode):
     # Public API
     @property
     def descendants(self):
-        return self._convert_to_lazy_node_query(self._get_descendant())
+        qset = self._get_descendant()
+        model = self.get_node_model()
+        qs = model.objects.none()
+        return self._convert_to_lazy_node_query(
+            qset,
+            qs._build_query_fn(
+                qset,
+                model=model,
+                annotations_fields=qs._inheritance_annotations()
+            )
+        )
 
     def get_descendant_pks(self):
         return list(self._get_descendant(node_to_cache_attr=lambda x: x.pk))
 
-    def _get_descendant(self, cached_results=None, node_to_cache_attr=lambda x: x):
+    def _get_descendant(self,
+        cached_results=None,
+        node_to_cache_attr=lambda x: x,
+        depth=0
+    ):
         if cached_results is None:
             cached_results = dict()
         if node_to_cache_attr(self) in cached_results.keys():
             return cached_results[node_to_cache_attr(self)]
         else:
+            _depth = depth + 1
             res = set()
-            for f in self.children.all():
+            for f in self.children.all().annotate(
+                **{
+                    QUERY_DISPLACEMENT_FIELDNAME: Value(
+                        _depth, output_field=models.IntegerField())}
+            ):
                 res.add(node_to_cache_attr(f))
                 res.update(f._get_descendant(
                     cached_results=cached_results,
-                    node_to_cache_attr=node_to_cache_attr
+                    node_to_cache_attr=node_to_cache_attr,
+                    depth=_depth
                 ))
             cached_results[node_to_cache_attr(self)] = res
             return res
 
     @property
     def ancestors(self):
-        return self._convert_to_lazy_node_query(self._get_ancestor())
+        qset = self._get_ancestor()
+        model = self.get_node_model()
+        qs = model.objects.none()
+        return self._convert_to_lazy_node_query(
+            qset,
+            qs._build_query_fn(
+                qset,
+                model=model,
+                annotations_fields=qs._inheritance_annotations()
+            )
+        )
 
     def get_ancestor_pks(self):
         return list(self._get_ancestor(node_to_cache_attr=lambda x: x.pk))
 
-    def _get_ancestor(self, cached_results=None, node_to_cache_attr=lambda x: x):
+    def _get_ancestor(self,
+        cached_results=None,
+        node_to_cache_attr=lambda x: x,
+        depth=0
+    ):
         if cached_results is None:
             cached_results = dict()
         if node_to_cache_attr(self) in cached_results.keys():
             return cached_results[node_to_cache_attr(self)]
         else:
+            _depth = depth - 1
             res = set()
-            for f in self.parents.all():
+            for f in self.parents.all().annotate(
+                **{
+                    QUERY_DISPLACEMENT_FIELDNAME: Value(
+                        _depth, output_field=models.IntegerField())}
+            ):
                 res.add(node_to_cache_attr(f))
                 res.update(f._get_ancestor(
                     cached_results=cached_results,
-                    node_to_cache_attr=node_to_cache_attr
+                    node_to_cache_attr=node_to_cache_attr,
+                    depth=_depth
                 ))
             cached_results[node_to_cache_attr(self)] = res
             return res
