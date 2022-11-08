@@ -1342,6 +1342,24 @@ class NodeSortedDagRelationshipTests(TestCase):
                 )
             )
 
+    def test_queryset_sortting_ancestor_and_getting_first(self):
+        for i in range(10, 16):
+            n = OrderedNode(name="%s" % i)
+            n.save()
+            setattr(self.nodes, "p%s" % i, n)
+        self.nodes.p6.insert_child_after(self.nodes.p10, None)
+        self.nodes.p6.insert_child_after(self.nodes.p11, self.nodes.p10)
+        self.nodes.p10.insert_child_after(self.nodes.p12, None)
+        self.nodes.p2.remove_child(self.nodes.p6)
+        self.nodes.p2.add_child(self.nodes.p3, sequence=9)
+        self.nodes.p3.add_child(self.nodes.p13, sequence=6)
+
+        # Ensure no exception is raised
+        with self.subTest(msg="with no cloned nodes"):
+            qs_sorted = self.nodes.p13.ancestors.order_by(  # noqa: F841
+                'dag_displacement'
+            ).first()
+
     def test_children_ordered_filter(self):
         self.assertEqual(
             list(self.nodes.p1.children
