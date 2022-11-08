@@ -490,11 +490,9 @@ class ProtoNode(BaseNode):
     def get_descendant_pks(self):
         return list(self._get_descendant(node_to_cache_attr=lambda x: x.pk))
 
-    def _get_descendant(self,
-        cached_results=None,
-        node_to_cache_attr=lambda x: x,
-        depth=0
-    ):
+    def _get_descendant(self, cached_results=None,
+                        node_to_cache_attr=lambda x: x,
+                        depth=0):
         if cached_results is None:
             cached_results = dict()
         if node_to_cache_attr(self) in cached_results.keys():
@@ -533,11 +531,9 @@ class ProtoNode(BaseNode):
     def get_ancestor_pks(self):
         return list(self._get_ancestor(node_to_cache_attr=lambda x: x.pk))
 
-    def _get_ancestor(self,
-        cached_results=None,
-        node_to_cache_attr=lambda x: x,
-        depth=0
-    ):
+    def _get_ancestor(self, cached_results=None,
+                      node_to_cache_attr=lambda x: x,
+                      depth=0):
         if cached_results is None:
             cached_results = dict()
         if node_to_cache_attr(self) in cached_results.keys():
