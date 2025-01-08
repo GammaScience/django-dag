@@ -37,7 +37,7 @@ class BaseNodeQuerySet(backend.ProtoNodeQuerySet):
         :return: QuerySet
         """
         if node is not None:
-            return (self & node.get_roots()).distinct()
+            return self.filter(pk__in=node.get_roots().values('pk'))
         return self.filter(parents__isnull=True)
 
     def leaves(self, node=None):
@@ -52,7 +52,7 @@ class BaseNodeQuerySet(backend.ProtoNodeQuerySet):
         :return: QuerySet
         """
         if node is not None:
-            return (self & node.get_leaves()).distinct()
+            return self.filter(pk__in=node.get_leaves().values('pk'))
         return self.filter(children__isnull=True)
 
     def with_sort_sequence(self, method=DagSortOrder.DEFAULT, *args,
