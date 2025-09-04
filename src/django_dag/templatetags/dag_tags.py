@@ -32,7 +32,7 @@ class RecurseDictNode(template.Node):
             if 'value' in self.nodeList:
                 output.append(self.nodeList['value'].render(context))
 
-                if type(v) == list or type(v) == tuple:
+                if isinstance(v, (list, tuple)):
                     child_items = [(None, x) for x in v]
                     output.append(self.renderCallback(
                         context, child_items, level + 1))
